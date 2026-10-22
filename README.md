@@ -46,8 +46,7 @@ OpenCore, firmware WLAN.HMT.1.1.c5-00302 (linux-firmware `20260309`).
   Wi-Fi 7 (802.11be).
 - **Security types**: WPA2-Personal with CCMP and open networks only. No WPA3/SAE, no WPA2-Enterprise
   (802.1X), no TKIP-only networks, no WEP.
-- **No AirDrop, AWDL, Continuity, Handoff**: the firmware has no AWDL and this card's Bluetooth
-  (USB `0489:e10a`) has no macOS driver.
+- **No AirDrop, AWDL, Continuity, Handoff**: the firmware has no AWDL.
 - **No roaming** between access points of one network while connected (background scan is there,
   the switch is not ported from qwx(4)).
 - Latency spikes (up to ~165 ms) while a scan is running; macOS asks for scans often in native mode.
