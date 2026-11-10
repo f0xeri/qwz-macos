@@ -17,7 +17,7 @@ so it is expected to work on the older macOS versions HeliPort supports too (see
 | Kext | What it is | Runs on |
 |---|---|---|
 | `QwzWifi.kext` | The driver: OpenBSD qwz(4) + net80211, firmware, DMA, interrupts. Without the native front it appears as an Ethernet interface ("Qualcomm Wi-Fi") controlled by [HeliPort](https://github.com/OpenIntelWireless/HeliPort) or `qwzctl`. | x86_64. Tested on macOS Tahoe (26.7.1); HeliPort mode is expected to work on earlier versions as well, see [macOS versions](#macos-versions) |
-| `QwzAirport.kext` | The native Wi-Fi front: the card appears in the Wi-Fi menu and System Settings as Wi-Fi. No hardware access; it talks to QwzWifi through a small C interface (`kext/airport_api.h`). | macOS Tahoe **26.x** (Darwin 25), including 26.7.2 and 26.7.3; tested on **26.7.1 / 25G241**, see [macOS versions](#macos-versions) |
+| `QwzAirport.kext` | The native Wi-Fi front: the card appears in the Wi-Fi menu and System Settings as Wi-Fi. No hardware access; it talks to QwzWifi through a small C interface (`kext/airport_api.h`). | macOS Tahoe **26.x** (Darwin 25). Native Wi-Fi verified on **26.7.1** and **26.7.3**, see [macOS versions](#macos-versions) |
 
 ## What works
 
@@ -63,13 +63,13 @@ OpenCore, firmware WLAN.HMT.1.1.c5-00302 (linux-firmware `20260309`).
 
 ## macOS versions
 
-Hardware testing and IO80211 ABI verification so far cover **macOS Tahoe 26.7.1 (25G241)**.
+Native Wi-Fi and the IO80211 ABI checks have been verified on **Tahoe 26.7.1 (25G241)** and
+**26.7.3 (25G342)**.
 
 - **Native Wi-Fi mode (QwzAirport): macOS Tahoe 26.x.** Since QwzAirport 0.3.17, the runtime
   check accepts Darwin 25, including Tahoe 26.7.2 and 26.7.3, without editing an exact-build
-  allowlist. Other Darwin majors are refused. This is an expanded launch policy; hardware
-  tests and ABI verification on 26.7.2 and 26.7.3 are still pending. The front uses Apple's
-  undocumented IO80211 ABI: run `scripts/airport-check.sh check` on a new build to compare its
+  allowlist. Other Darwin majors are refused. Tahoe 26.7.2 has not been tested on hardware.
+  The front uses Apple's undocumented IO80211 ABI. Run `scripts/airport-check.sh check` on a new build to compare its
   kernel classes with our headers. These checks run separately, not during kext startup.
 - **HeliPort mode (QwzWifi alone): expected to work on earlier macOS versions too.** HeliPort runs
   there, and QwzWifi implements the interface HeliPort talks to (`kext/heliport.h`); it is built for
@@ -81,7 +81,7 @@ Hardware testing and IO80211 ABI verification so far cover **macOS Tahoe 26.7.1 
 |---|---|---|
 | Hard limit in code | none besides `-qwzon`; x86_64 only | Darwin major must be `25` (macOS Tahoe 26.x) |
 | OpenCore entry | no `MinKernel`/`MaxKernel` | `MinKernel 25.0.0`, `MaxKernel 25.99.99` |
-| Tested | 26.7.1 (25G241) | 26.7.1 (25G241) |
+| Tested | 26.7.1 (25G241) | 26.7.1 (25G241), 26.7.3 (25G342) |
 
 QwzWifi is built with `-mmacosx-version-min=11.0` and declares KPI 19.0, so older systems can
 load it. Outside Tahoe, QwzAirport stays off and QwzWifi falls back to HeliPort (see

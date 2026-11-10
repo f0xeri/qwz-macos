@@ -147,8 +147,8 @@ firmware/        fetched blobs (gitignored), embedded into the kext at build tim
   and `com.apple.driver.corecapture` (undocumented C++ ABI, reverse-engineered headers). It holds
   no OpenBSD code and no hardware access. **Approved expansion (2026-11-10):** the maintainer
   requested all Tahoe 26.x, specifically 26.7.2 and 26.7.3: the runtime gate now accepts Darwin 25
-  rather than an exact-build allowlist. Only 25G241 has been ABI-verified and hardware-tested
-  so far; do not present launch eligibility as verification. QwzWifi falls back to Ethernet
+  rather than an exact-build allowlist. Native Wi-Fi and both ABI checks passed on 25G241 and
+  25G342. Other builds still need hardware verification. QwzWifi falls back to Ethernet
   without the front. `QwzWifi.kext` itself stays on
   public KPIs.
 - Logs go through `IOLog("QwzWifi: ...")`, and the first version is verbose.
