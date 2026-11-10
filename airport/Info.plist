@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>KEXT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.16</string>
+	<string>0.3.17</string>
 	<key>CFBundleVersion</key>
-	<string>0.3.16</string>
+	<string>0.3.17</string>
 	<key>OSBundleEnableKextLogging</key>
 	<true/>
 	<key>IOKitPersonalities</key>
@@ -34,10 +34,6 @@
 			<string>WiFiDriver</string>
 			<key>IONetworkRootType</key>
 			<string>airport</string>
-			<key>QwzAirportBuilds</key>
-			<array>
-				<string>25G241</string>
-			</array>
 		</dict>
 		<key>QwzAirportNub</key>
 		<dict>
@@ -49,10 +45,6 @@
 			<string>QwzWifi</string>
 			<key>IOMatchCategory</key>
 			<string>QwzAirportReadiness</string>
-			<key>QwzAirportBuilds</key>
-			<array>
-				<string>25G241</string>
-			</array>
 		</dict>
 	</dict>
 	<key>NSHumanReadableCopyright</key>

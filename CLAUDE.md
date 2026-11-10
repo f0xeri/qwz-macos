@@ -35,8 +35,9 @@ Facts about the development PC (hardware, boot stick paths, OpenCore state, reco
   `airport/abi/` (IO80211 headers, once copied from laobamac/itlwm, now our files edited in
   place, `QWZAIRPORT`; provenance and a diff command in `airport/abi/UPSTREAM`) and the SDK.
   `scripts/kc-abi.py --check` / `--returns` verify those headers against this Mac's kernel
-  collections (slots, sizes, return types); run both before adding a macOS build to
-  `QwzAirportBuilds` (airport/Info.plist). `scripts/airport-check.sh check|status` inspects it on a running system (no stick).
+  collections (slots, sizes, return types); run both before claiming a new build's ABI was
+  verified. The launch policy accepts Tahoe 26.x (Darwin 25), including 26.7.2 and 26.7.3.
+  `scripts/airport-check.sh check|status` inspects it on a running system (no stick).
 - `scripts/test-compat.sh` runs user-space unit tests of `compat/` (ASan, fake DMA addresses,
   `tests/os_user.c` stands in for the kernel). Run it after touching compat.
 - `scripts/test-airport-scan.sh` runs user-space tests of the QwzAirport headers (scan, join,
@@ -144,8 +145,11 @@ firmware/        fetched blobs (gitignored), embedded into the kext at build tim
   One planned exception (native Wi-Fi): a separate
   `QwzAirport.kext` may link `com.apple.iokit.IO80211Family`, `com.apple.iokit.IOSkywalkFamily`
   and `com.apple.driver.corecapture` (undocumented C++ ABI, reverse-engineered headers). It holds
-  no OpenBSD code and no hardware access, starts only on macOS builds whose ABI was checked
-  (allowlist), and QwzWifi falls back to Ethernet without it. `QwzWifi.kext` itself stays on
+  no OpenBSD code and no hardware access. **Approved expansion (2026-11-10):** the maintainer
+  requested all Tahoe 26.x, specifically 26.7.2 and 26.7.3: the runtime gate now accepts Darwin 25
+  rather than an exact-build allowlist. Only 25G241 has been ABI-verified and hardware-tested
+  so far; do not present launch eligibility as verification. QwzWifi falls back to Ethernet
+  without the front. `QwzWifi.kext` itself stays on
   public KPIs.
 - Logs go through `IOLog("QwzWifi: ...")`, and the first version is verbose.
 - License: kext glue GPL-2.0. qwz files keep their ISC headers.
@@ -153,10 +157,11 @@ firmware/        fetched blobs (gitignored), embedded into the kext at build tim
 ## Native Wi-Fi front: rules
 What was tested on hardware at each stage is recorded in the commit messages.
 - Provider chain QwzWifi -> QwzAirportNub -> QwzAirport. The nub returns from start at once and
-  publishes after `kern.osversion` passes the exact allowlist; keep both personality allowlists
-  (`airport/Info.plist`) identical. Do not restore `IOResourceMatch=WindowServer`: on 25G241
+  checks Darwin 25 before calling IO80211WorkQueue, then publishes asynchronously once
+  `kern.osversion` is available. The controller probe uses the same major-version guard.
+  Do not restore `IOResourceMatch=WindowServer`: on 25G241
   checkResource waits without timeout before start.
-- If the front will not run (build not allowlisted, kext missing, start failed), QwzWifi falls
+- If the front will not run (unsupported Darwin major, kext missing, start failed), QwzWifi falls
   back to Ethernet for HeliPort by itself (`QWZ_AIRPORT_UNAVAILABLE`). Otherwise never detach
   native interfaces, add other automatic fallbacks, rewrite packets or change the on-air MAC to
   fix ifnet identity.

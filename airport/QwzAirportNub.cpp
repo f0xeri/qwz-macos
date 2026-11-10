@@ -42,6 +42,14 @@ bool QwzAirportNub::start(IOService *provider)
 		return false;
 	}
 	fQwz = provider;
+	setProperty("QwzAirportDarwinMajor", (unsigned long long)version_major, 32);
+	provider->setProperty("QwzAirportDarwinMajor", (unsigned long long)version_major, 32);
+	if (!qwz_airport_supports_kernel()) {
+		status("unsupported Darwin major; native controller not published");
+		unavailable(provider, "native Wi-Fi requires macOS 26 (Darwin 25)");
+		super::stop(provider);
+		return false;
+	}
 	fWorkQueue = IO80211WorkQueue::workQueue();
 	if (fWorkQueue == nullptr) {
 		super::stop(provider);
@@ -88,21 +96,10 @@ void QwzAirportNub::readyTc(thread_call_param_t p0, thread_call_param_t)
 	}
 	self->setProperty("QwzAirportDetectedBuild", build);
 	self->fQwz->setProperty("QwzAirportDetectedBuild", build);
-	auto builds = OSDynamicCast(OSArray, self->getProperty("QwzAirportBuilds"));
-	bool allowed = false;
-	for (unsigned i = 0; builds != nullptr && i < builds->getCount(); ++i) {
-		auto b = OSDynamicCast(OSString, builds->getObject(i));
-		if (b != nullptr && b->isEqualTo(build))
-			allowed = true;
-	}
-	if (!allowed) {
-		self->status("build not allowlisted; native controller not published");
-		unavailable(self->fQwz, "macOS build not allowlisted");
-		return;
-	}
 	if (__atomic_load_n(&self->fStopping, __ATOMIC_SEQ_CST))
 		return;
-	self->status("build allowed; publishing native controller provider");
+	ALOG("macOS build %s, Darwin %d: Tahoe kernel allowed", build, version_major);
+	self->status("Tahoe kernel allowed; publishing native controller provider");
 	self->registerService(kIOServiceAsynchronous);
 }
 

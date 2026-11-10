@@ -6,8 +6,8 @@
  * (kext/airport_api.h) and publishes a Wi-Fi interface. QwzWifi keeps its
  * Ethernet interface for HeliPort; native mode routes data through this front.
  *
- * Starts only on the macOS builds whose IO80211/Skywalk ABI was checked
- * with scripts/kc-abi.py --check (QwzAirportBuilds in Info.plist).
+ * Starts on macOS Tahoe 26.x (Darwin 25). IO80211/Skywalk ABI diagnostics
+ * remain available through scripts/kc-abi.py --check and --returns.
  *
  * Based on AirportItlwmV2 of laobamac/itlwm 738d4c6 (airport/CREDITS).
  * SPDX-License-Identifier: GPL-2.0-only
@@ -71,9 +71,8 @@ QwzAirport::init(OSDictionary *properties)
 }
 
 /*
- * The IO80211 ABI (slots and object sizes) is per macOS build. Refuse any
- * build not in QwzAirportBuilds, so a macOS update falls back to QwzWifi's
- * Ethernet interface instead of calling into moved slots.
+ * The nub checks the Darwin major before using IO80211WorkQueue. Keep the
+ * same guard here, so this controller only uses the macOS26 ABI on Tahoe.
  */
 IOService *
 QwzAirport::probe(IOService *provider, SInt32 *score)
@@ -81,29 +80,19 @@ QwzAirport::probe(IOService *provider, SInt32 *score)
 	ALOG("probe: enter");
 	char build[32] = "";
 	size_t len = sizeof(build);
-	OSArray *builds;
-	bool ok = false;
 
 	provider->setProperty("QwzAirportProbeResult", "reading kern.osversion");
 	int error = sysctlbyname("kern.osversion", build, &len, nullptr, 0);
 	if (error != 0)
 		build[0] = '\0';
-	builds = OSDynamicCast(OSArray, getProperty("QwzAirportBuilds"));
-	ALOG("probe: kern.osversion='%s', errno=%d, length=%lu, allowlist=%u",
-	    build, error, (unsigned long)len, builds ? builds->getCount() : 0);
+	ALOG("probe: kern.osversion='%s', errno=%d, length=%lu, Darwin=%d",
+	    build, error, (unsigned long)len, version_major);
 	provider->setProperty("QwzAirportDetectedBuild", build);
-	for (unsigned i = 0; builds != nullptr && i < builds->getCount(); i++) {
-		OSString *b = OSDynamicCast(OSString, builds->getObject(i));
-		if (b != nullptr && b->isEqualTo(build))
-			ok = true;
-	}
-	if (!ok) {
-		provider->setProperty("QwzAirportProbeResult", error ?
-		    "kern.osversion failed" : "build not allowlisted");
-		ALOG("macOS build %s is not in QwzAirportBuilds (its IO80211 ABI was "
-		    "not checked with scripts/kc-abi.py --check): not starting", build);
+	if (!qwz_airport_supports_kernel()) {
+		provider->setProperty("QwzAirportProbeResult", "unsupported Darwin major");
+		ALOG("Darwin %d is not macOS 26 (Darwin 25): not starting", version_major);
 		provider->callPlatformFunction(QWZ_AIRPORT_UNAVAILABLE, false,
-		    (void *)"macOS build not allowlisted", nullptr, nullptr, nullptr);
+		    (void *)"native Wi-Fi requires macOS 26 (Darwin 25)", nullptr, nullptr, nullptr);
 		return nullptr;
 	}
 	IOService *result = super::probe(provider, score);

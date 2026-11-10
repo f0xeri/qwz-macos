@@ -6,7 +6,7 @@ usage: oc-enable.py on|probe|off|airport-on|airport-off [path/to/EFI/OC]
   probe        kext enabled, boot-args -qwzon -qwzprobe (read-only probe)
   off          kext disabled, no QwzWifi boot-args
   airport-on   QwzAirport.kext (native Wi-Fi front) enabled, right after QwzWifi, kernels
-               25.x only (Tahoe; it also refuses macOS builds not in its QwzAirportBuilds).
+               25.x only (Tahoe; QwzAirport also checks the Darwin major at runtime).
                It starts only on a running QwzWifi, so -qwzon gates it too.
   airport-off  QwzAirport.kext disabled; QwzWifi and boot-args untouched"""
 import plistlib, shutil, sys, time, os

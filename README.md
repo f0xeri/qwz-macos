@@ -17,7 +17,7 @@ so it is expected to work on the older macOS versions HeliPort supports too (see
 | Kext | What it is | Runs on |
 |---|---|---|
 | `QwzWifi.kext` | The driver: OpenBSD qwz(4) + net80211, firmware, DMA, interrupts. Without the native front it appears as an Ethernet interface ("Qualcomm Wi-Fi") controlled by [HeliPort](https://github.com/OpenIntelWireless/HeliPort) or `qwzctl`. | x86_64. Tested on macOS Tahoe (26.7.1); HeliPort mode is expected to work on earlier versions as well, see [macOS versions](#macos-versions) |
-| `QwzAirport.kext` | The native Wi-Fi front: the card appears in the Wi-Fi menu and System Settings as Wi-Fi. No hardware access; it talks to QwzWifi through a small C interface (`kext/airport_api.h`). | macOS Tahoe: works on build **25G241**; other Tahoe builds expected to work but not verified, see [macOS versions](#macos-versions) |
+| `QwzAirport.kext` | The native Wi-Fi front: the card appears in the Wi-Fi menu and System Settings as Wi-Fi. No hardware access; it talks to QwzWifi through a small C interface (`kext/airport_api.h`). | macOS Tahoe **26.x** (Darwin 25), including 26.7.2 and 26.7.3; tested on **26.7.1 / 25G241**, see [macOS versions](#macos-versions) |
 
 ## What works
 
@@ -51,8 +51,8 @@ OpenCore, firmware WLAN.HMT.1.1.c5-00302 (linux-firmware `20260309`).
   the switch is not ported from qwx(4)).
 - Latency spikes (up to ~165 ms) while a scan is running; macOS asks for scans often in native mode.
 - Joining takes ~4–6 s (full scan of all channels first).
-- Native mode starts only on macOS builds whose IO80211 ABI was checked (today 25G241; others are expected to work but are not verified). On any other build,
-  without `QwzAirport.kext`, or when it fails to start, QwzWifi falls back by itself to its Ethernet
+- Native mode allows the whole macOS Tahoe 26.x branch (Darwin 25). Other macOS major versions,
+  a missing `QwzAirport.kext`, or a front that fails to start make QwzWifi fall back to its Ethernet
   interface for HeliPort (the `QwzFallback` property of the PCI device says why). To use HeliPort
   while native mode works: `sudo build/qwzctl mode heliport`, or set `QwzNativeData` to false in
   QwzWifi's Info.plist.
@@ -63,30 +63,31 @@ OpenCore, firmware WLAN.HMT.1.1.c5-00302 (linux-firmware `20260309`).
 
 ## macOS versions
 
-Everything was tested on **macOS Tahoe (26.7.1)** only; macOS 27 does not run on Intel Macs.
+Hardware testing and IO80211 ABI verification so far cover **macOS Tahoe 26.7.1 (25G241)**.
 
-- **Native Wi-Fi mode (QwzAirport): Tahoe only.** It is expected to work on other Tahoe builds
-  too, but this has not been verified: it relies on Apple's undocumented IO80211 ABI, so it starts
-  only on builds listed in `QwzAirportBuilds` (today `25G241`). On any other build it stays off and
-  QwzWifi falls back to HeliPort mode. To check your own build, run `scripts/airport-check.sh check`;
-  if it passes, add the build to both lists in `airport/Info.plist` (see below).
+- **Native Wi-Fi mode (QwzAirport): macOS Tahoe 26.x.** Since QwzAirport 0.3.17, the runtime
+  check accepts Darwin 25, including Tahoe 26.7.2 and 26.7.3, without editing an exact-build
+  allowlist. Other Darwin majors are refused. This is an expanded launch policy; hardware
+  tests and ABI verification on 26.7.2 and 26.7.3 are still pending. The front uses Apple's
+  undocumented IO80211 ABI: run `scripts/airport-check.sh check` on a new build to compare its
+  kernel classes with our headers. These checks run separately, not during kext startup.
 - **HeliPort mode (QwzWifi alone): expected to work on earlier macOS versions too.** HeliPort runs
   there, and QwzWifi implements the interface HeliPort talks to (`kext/heliport.h`); it is built for
   macOS 11 and newer. Only Tahoe has been tried so far, so reports from other versions are welcome.
   In this mode do **not** install `QwzAirport.kext`: it is not needed, and it stays off on any
-  build that is not in its allowlist anyway.
+  macOS major version other than Tahoe anyway.
 
 | | QwzWifi | QwzAirport |
 |---|---|---|
-| Hard limit in code | none besides `-qwzon`; x86_64 only | `kern.osversion` must be in `QwzAirportBuilds` (`airport/Info.plist`): today only `25G241` |
+| Hard limit in code | none besides `-qwzon`; x86_64 only | Darwin major must be `25` (macOS Tahoe 26.x) |
 | OpenCore entry | no `MinKernel`/`MaxKernel` | `MinKernel 25.0.0`, `MaxKernel 25.99.99` |
 | Tested | 26.7.1 (25G241) | 26.7.1 (25G241) |
 
 QwzWifi is built with `-mmacosx-version-min=11.0` and declares KPI 19.0, so older systems can
-load it. On another Tahoe build QwzAirport stays off and QwzWifi falls back
-to HeliPort (see [Limitations](#limitations)). A build is added to `QwzAirportBuilds` only after
-`scripts/kc-abi.py --check` and `--returns` pass on it (they compare our IO80211 headers with the
-kernel's actual class layouts).
+load it. Outside Tahoe, QwzAirport stays off and QwzWifi falls back to HeliPort (see
+[Limitations](#limitations)). `scripts/kc-abi.py --check` and `--returns` compare our IO80211
+headers with the installed kernel's actual class layouts and return types. Passing them is
+a local compatibility check; connecting, data transfer and sleep/wake still need hardware tests.
 
 ## Building
 
@@ -108,6 +109,8 @@ Pins and hashes are in `config/sources.json`; `docs/DEPENDENCIES.md` explains up
 3. `python3 scripts/oc-enable.py on [path/to/EFI/OC]`: backs up `config.plist`, adds the kext entries
    and the boot-arg `-qwzon`. The driver does nothing without `-qwzon`. Add `-qwznohe` to turn
    802.11ax off (stay on 802.11ac) or `-qwznovht` to turn 802.11ac and 802.11ax off (stay on 802.11n).
+   For native mode also run `python3 scripts/oc-enable.py airport-on [path/to/EFI/OC]`: it makes
+   another backup and enables QwzAirport immediately after QwzWifi, for Darwin 25.x.
 4. Reboot. Driver log: `scripts/qwzlog.sh` (saves `~/Desktop/qwz.log`).
 5. Undo: `python3 scripts/oc-enable.py off`, or restore the backup.
 

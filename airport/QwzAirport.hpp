@@ -14,6 +14,7 @@
 #include <IOKit/IOLib.h>
 #include <IOKit/network/IOEthernetController.h>
 #include <kern/thread_call.h>
+#include <libkern/version.h>
 #include <os/log.h>
 #include <stdarg.h>
 
@@ -33,6 +34,13 @@ static inline void qwz_airport_log(const char *format, ...)
 	os_log(OS_LOG_DEFAULT, "QwzAirport: %{public}s", text);
 }
 #define ALOG(...) qwz_airport_log(__VA_ARGS__)
+
+/* Tahoe is Darwin 25. Accept its point updates without a per-build allowlist;
+ * keep other major releases away from the macOS26 IO80211/Skywalk ABI. */
+static inline bool qwz_airport_supports_kernel()
+{
+	return version_major == 25;
+}
 
 /* Cancel tc and wait until no invocation of it runs, also one that re-arms itself. */
 static inline void qwz_airport_call_stop(thread_call_t tc)

@@ -52,8 +52,8 @@ place since; our changes are marked `QWZAIRPORT`/`QWZMAC`. There is no import st
 fork are ported by hand after running the `diff` from UPSTREAM.
 
 The headers describe Apple's undocumented C++ ABI, so the only real check is against the kernel of
-the Mac you build for. Before adding a macOS build to `QwzAirportBuilds`, and after any header
-change, run:
+the Mac you build for. The launch policy permits all Tahoe 26.x builds (Darwin 25); it does
+not verify their ABI at runtime. To verify a new installed build, and after any header change, run:
 
 ```sh
 scripts/build.sh

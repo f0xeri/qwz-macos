@@ -13,7 +13,7 @@ Slot kinds: new, over (override), inh (inherited), pure.
 pure virtuals and class size. It compiles probe subclasses with Tahoe defines.
 Reserved pads and methods implemented only in the kernel are allowed.
 Default: classes subclassed by QwzAirport. Exit 1 on a mismatch; run before
-adding a macOS build to QwzAirportBuilds.
+claiming ABI verification for a new macOS build.
 
 --returns checks request return types against Apple's machine code, because
 C++ symbols encode arguments but not return types. A bool or pointer cannot
